@@ -21,3 +21,6 @@ addopts = "-m 'not e2e'"
 markers = [
     "e2e: end-to-end tests that launch a real identity provider process and hit real network/stdio, run via `uv run pytest -m e2e`",
 ]
+
+[tool.uv]
+exclude-newer = "3 days"
