@@ -631,6 +631,13 @@ files with markdownlint-cli2.
   running `mcp-server/main.py` manually rather than through `mcp-client`, set
   `MCP_ACCESS_TOKEN` yourself before starting it in stdio mode.
 
+## Contributing
+
+Bug reports are welcome as issues.
+This repository does not accept outside pull requests;
+pull request creation is limited to collaborators.
+Feel free to fork it.
+
 ## License
 
 This is free and unencumbered software released into the public domain.
