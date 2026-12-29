@@ -526,7 +526,7 @@ The PKCE implementation uses:
 │   └── .python-version
 ├── .github/
 │   └── workflows/
-│       └── ci.yml              # CI: ruff + pytest per component, markdownlint
+│       └── ci.yml              # CI: ruff, pytest, linting, spelling, secrets
 ├── ruff.toml                   # Shared lint configuration (ruff check .)
 ├── .markdownlint.yaml           # markdownlint rule configuration
 ├── .markdownlint-cli2.yaml       # markdownlint-cli2 runner configuration
@@ -597,8 +597,19 @@ markdownlint-cli2 "**/*.md"
 ### Continuous Integration
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main`.
-It lints and tests each component (ruff + pytest) in a matrix job, and separately lints all Markdown
-files with markdownlint-cli2.
+It lints and tests each component (ruff + pytest) in a matrix job.
+It also lints all Markdown files with markdownlint-cli2,
+checks the workflows with actionlint and zizmor,
+checks spelling with typos,
+and scans the git history for secrets with betterleaks.
+
+The last three also run locally from the repo root:
+
+```bash
+uvx --exclude-newer "3 days" zizmor@1.33.1 .github/
+uvx --exclude-newer "3 days" typos@1.53.0
+uvx --exclude-newer "3 days" --from betterleaks-cli@2.0.3 betterleaks git . --redact --no-banner --ignore-file .betterleaksignore
+```
 
 ## Troubleshooting
 
