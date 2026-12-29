@@ -37,6 +37,9 @@ jobs:
       - name: Lint with ruff
         run: uv run --with ruff ruff check .
 
+      - name: Check formatting with ruff
+        run: uv run --with ruff ruff format --check .
+
       - name: Run tests
         run: uv run pytest -v --cov=main --cov-report=term-missing
 

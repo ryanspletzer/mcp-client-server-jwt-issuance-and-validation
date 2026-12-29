@@ -69,8 +69,7 @@ def identity_provider() -> Iterator[subprocess.Popen[bytes]]:
             if process.poll() is not None:
                 output = process.stdout.read().decode(errors="replace") if process.stdout else ""
                 raise RuntimeError(
-                    f"identity provider process exited early (code {process.returncode}):\n"
-                    f"{output}"
+                    f"identity provider process exited early (code {process.returncode}):\n{output}"
                 )
             try:
                 httpx.get(IDENTITY_PROVIDER_URL, timeout=1.0)

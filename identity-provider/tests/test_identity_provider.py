@@ -37,9 +37,9 @@ def client() -> TestClient:
 def _make_pkce_pair() -> tuple[str, str]:
     """Generate a matching (code_verifier, code_challenge) pair using S256."""
     verifier = secrets.token_urlsafe(64)
-    challenge = base64.urlsafe_b64encode(
-        hashlib.sha256(verifier.encode()).digest()
-    ).decode().rstrip("=")
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    )
     return verifier, challenge
 
 
@@ -376,9 +376,7 @@ def test_resource_accepted_and_binds_audience(client: TestClient) -> None:
     """A registered `resource` sent to both /authorize and /token is
     accepted, and the resulting access token's `aud` is the resource, not
     the client_id — the MCP spec's audience-binding requirement."""
-    code = _get_auth_code(
-        client, main.CLIENT_ID_CONFIDENTIAL, resource=main.MCP_RESOURCE
-    )
+    code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL, resource=main.MCP_RESOURCE)
     resp = _exchange_code(
         client,
         code,
@@ -431,9 +429,7 @@ def test_token_resource_must_match_authorize_resource(
     *registered* resource at /token - registering a second resource just
     for this test, since the demo only registers one by default."""
     other_resource = "http://localhost:8002/mcp"
-    monkeypatch.setattr(
-        main, "REGISTERED_RESOURCES", main.REGISTERED_RESOURCES | {other_resource}
-    )
+    monkeypatch.setattr(main, "REGISTERED_RESOURCES", main.REGISTERED_RESOURCES | {other_resource})
 
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL, resource=main.MCP_RESOURCE)
     resp = _exchange_code(
@@ -501,9 +497,7 @@ def test_refresh_token_rotation_issues_new_token_and_invalidates_old(client: Tes
 
 
 def test_refresh_token_rotation_preserves_resource_binding(client: TestClient) -> None:
-    code = _get_auth_code(
-        client, main.CLIENT_ID_CONFIDENTIAL, resource=main.MCP_RESOURCE
-    )
+    code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL, resource=main.MCP_RESOURCE)
     token_body = _exchange_code(
         client,
         code,

@@ -41,12 +41,14 @@ MCP_RESOURCE = "http://localhost:8001/mcp"
 def generate_pkce_pair() -> tuple[str, str]:
     """Generate PKCE code verifier and challenge"""
     # Generate code verifier (43-128 characters)
-    code_verifier = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode('utf-8').rstrip('=')
+    code_verifier = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("utf-8").rstrip("=")
 
     # Generate code challenge (SHA256 hash of verifier)
-    code_challenge = base64.urlsafe_b64encode(
-        hashlib.sha256(code_verifier.encode()).digest()
-    ).decode('utf-8').rstrip('=')
+    code_challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
+        .decode("utf-8")
+        .rstrip("=")
+    )
 
     return code_verifier, code_challenge
 
@@ -255,9 +257,7 @@ async def acquire_token_http(use_pkce: bool) -> str:
     metadata = await discover_protected_resource_metadata(MCP_RESOURCE)
     authorization_servers = metadata.get("authorization_servers") or []
     if not authorization_servers:
-        raise RuntimeError(
-            "Protected resource metadata did not list any authorization_servers"
-        )
+        raise RuntimeError("Protected resource metadata did not list any authorization_servers")
     issuer = str(authorization_servers[0]).rstrip("/")
 
     print(f"\n--- Step 3: OIDC discovery against authorization server {issuer} ---")
@@ -366,9 +366,7 @@ async def connect_to_mcp_server_http(access_token: str) -> None:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser"""
-    parser = argparse.ArgumentParser(
-        description="MCP Client - OAuth2 Authorization Code Flow Demo"
-    )
+    parser = argparse.ArgumentParser(description="MCP Client - OAuth2 Authorization Code Flow Demo")
     parser.add_argument(
         "--pkce",
         action="store_true",
@@ -428,6 +426,7 @@ async def main() -> None:
     except Exception as e:
         print(f"\n✗ Error: {e!s}", file=sys.stderr)
         import traceback
+
         traceback.print_exc()
         sys.exit(1)
 

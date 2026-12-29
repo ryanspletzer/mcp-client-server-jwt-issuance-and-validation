@@ -199,9 +199,7 @@ async def test_wrong_issuer_raises(
     keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
-    token = _mint_token(
-        keypair["private_pem"], keypair["kid"], issuer="http://evil.example.com"
-    )
+    token = _mint_token(keypair["private_pem"], keypair["kid"], issuer="http://evil.example.com")
 
     with pytest.raises(ValueError, match="Token validation failed"):
         await main.validate_token(token)
