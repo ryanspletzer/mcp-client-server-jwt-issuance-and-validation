@@ -26,9 +26,11 @@ class TestGeneratePkcePair:
 
     def test_challenge_is_base64url_sha256_of_verifier(self) -> None:
         verifier, challenge = generate_pkce_pair()
-        expected = base64.urlsafe_b64encode(
-            hashlib.sha256(verifier.encode()).digest()
-        ).decode("utf-8").rstrip("=")
+        expected = (
+            base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+            .decode("utf-8")
+            .rstrip("=")
+        )
         assert challenge == expected
 
     def test_challenge_has_no_padding(self) -> None:

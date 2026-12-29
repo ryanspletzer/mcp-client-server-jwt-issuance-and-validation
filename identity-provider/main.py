@@ -57,22 +57,19 @@ refresh_tokens: dict[str, dict[str, Any]] = {}
 
 # Generate RSA key pair for signing tokens
 private_key_obj = rsa.generate_private_key(
-    public_exponent=65537,
-    key_size=2048,
-    backend=default_backend()
+    public_exponent=65537, key_size=2048, backend=default_backend()
 )
 
 private_key_pem = private_key_obj.private_bytes(
     encoding=serialization.Encoding.PEM,
     format=serialization.PrivateFormat.PKCS8,
-    encryption_algorithm=serialization.NoEncryption()
-).decode('utf-8')
+    encryption_algorithm=serialization.NoEncryption(),
+).decode("utf-8")
 
 public_key_obj = private_key_obj.public_key()
 public_key_pem = public_key_obj.public_bytes(
-    encoding=serialization.Encoding.PEM,
-    format=serialization.PublicFormat.SubjectPublicKeyInfo
-).decode('utf-8')
+    encoding=serialization.Encoding.PEM, format=serialization.PublicFormat.SubjectPublicKeyInfo
+).decode("utf-8")
 
 # Precompute the JWK representation of the public key once at startup, since
 # the key never changes for the lifetime of the process. Pass the
@@ -82,9 +79,9 @@ public_key_pem = public_key_obj.public_bytes(
 # prepare_key/to_jwk don't depend on which hash was chosen here.
 _rsa_alg = RSAAlgorithm(RSAAlgorithm.SHA256)
 jwk_dict = RSAAlgorithm.to_jwk(_rsa_alg.prepare_key(public_key_obj), as_dict=True)
-jwk_dict['kid'] = 'default-key-id'
-jwk_dict['use'] = 'sig'
-jwk_dict['alg'] = 'RS256'
+jwk_dict["kid"] = "default-key-id"
+jwk_dict["use"] = "sig"
+jwk_dict["alg"] = "RS256"
 
 app = FastAPI(title="Identity Provider", description="OAuth2/OIDC Identity Provider")
 
@@ -105,9 +102,11 @@ def verify_pkce(code_verifier: str, code_challenge: str) -> bool:
     The comparison is constant-time to avoid leaking how much of the
     challenge matched.
     """
-    computed_challenge = base64.urlsafe_b64encode(
-        hashlib.sha256(code_verifier.encode()).digest()
-    ).decode().rstrip('=')
+    computed_challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
+        .decode()
+        .rstrip("=")
+    )
     return secrets.compare_digest(computed_challenge, code_challenge)
 
 
@@ -193,7 +192,14 @@ def _metadata_document() -> dict[str, Any]:
         "id_token_signing_alg_values_supported": ["RS256"],
         "token_endpoint_auth_methods_supported": ["client_secret_post", "none"],
         "claims_supported": [
-            "sub", "iss", "aud", "exp", "iat", "name", "email", "preferred_username",
+            "sub",
+            "iss",
+            "aud",
+            "exp",
+            "iat",
+            "name",
+            "email",
+            "preferred_username",
         ],
         "code_challenge_methods_supported": ["S256"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
@@ -477,13 +483,13 @@ async def root() -> dict[str, Any]:
             "confidential": {
                 "client_id": CLIENT_ID_CONFIDENTIAL,
                 "client_secret": CLIENT_SECRET,
-                "description": "Use with client_secret authentication"
+                "description": "Use with client_secret authentication",
             },
             "public": {
                 "client_id": CLIENT_ID_PUBLIC,
-                "description": "Use with PKCE authentication (no client_secret)"
-            }
-        }
+                "description": "Use with PKCE authentication (no client_secret)",
+            },
+        },
     }
 
 
