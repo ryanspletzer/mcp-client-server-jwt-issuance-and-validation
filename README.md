@@ -1,5 +1,7 @@
 # mcp-client-server-jwt-issuance-and-validation
 
+[![CI](https://github.com/ryanspletzer/mcp-client-server-jwt-issuance-and-validation/actions/workflows/ci.yml/badge.svg)](https://github.com/ryanspletzer/mcp-client-server-jwt-issuance-and-validation/actions/workflows/ci.yml)
+
 A comprehensive demonstration of OAuth2/OIDC authentication flow with MCP (Model Context Protocol)
 integration.
 This project consists of three components that work together to simulate a complete authentication
