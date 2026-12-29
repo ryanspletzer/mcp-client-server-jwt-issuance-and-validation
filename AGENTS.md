@@ -27,6 +27,18 @@ Tests live in `tests/` inside each component directory.
 - Lint Python with `ruff check` (config in the root `ruff.toml`).
 - Lint Markdown with `markdownlint-cli2` run from the repo root
   (config in `.markdownlint.yaml`).
+- CI also runs `actionlint` and these, each from the repo root:
+  - Workflow audit (config in `.github/zizmor.yml`):
+    `uvx --exclude-newer "3 days" zizmor@1.33.1 .github/`
+  - Spelling (config in `.typos.toml`):
+    `uvx --exclude-newer "3 days" typos@1.53.0`
+  - Secret scan of the git history (accepted findings in `.betterleaksignore`):
+
+    ```bash
+    uvx --exclude-newer "3 days" --from betterleaks-cli@2.0.3 \
+      betterleaks git . --redact --no-banner --ignore-file .betterleaksignore
+    ```
+
 - The demo requires the identity provider running on port 8000
   before the client will work end to end;
   unit tests do not need any server running.
