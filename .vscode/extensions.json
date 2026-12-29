@@ -6,7 +6,7 @@
     "usernamehw.errorlens",
     "eamodio.gitlens",
     "ms-python.python",
-    "ms-python.vscode-pylance",
+    "astral-sh.ty",
     "charliermarsh.ruff",
     "davidanson.vscode-markdownlint",
     "tamasfe.even-better-toml"
