@@ -24,7 +24,7 @@ Tests live in `tests/` inside each component directory.
 
 - Always use `uv` (`uv sync`, `uv add`, `uv run pytest`) — never bare `pip`.
 - Run commands from within the component directory you are working on.
-- Lint Python with `ruff check` (config in the root `ruff.toml`).
+- Lint Python with `ruff check` and format it with `ruff format` (config in the root `ruff.toml`).
 - Lint Markdown with `markdownlint-cli2` run from the repo root
   (config in `.markdownlint.yaml`).
 - CI also runs `actionlint` and these, each from the repo root:
