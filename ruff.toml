@@ -13,6 +13,11 @@ select = [
     "SIM", # flake8-simplify
     "C4",  # flake8-comprehensions
     "RUF", # ruff-specific rules
+    "ANN", # flake8-annotations: every function signature is fully type-hinted
+]
+ignore = [
+    # An explicit Any is still a hint; mypy decides where Any is too loose.
+    "ANN401", # typing.Any in a signature
 ]
 
 [lint.per-file-ignores]

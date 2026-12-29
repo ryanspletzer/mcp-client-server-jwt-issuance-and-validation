@@ -21,6 +21,7 @@ import socket
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import httpx
@@ -44,7 +45,7 @@ def _port_8000_in_use() -> bool:
 
 
 @pytest.fixture(scope="session")
-def identity_provider():
+def identity_provider() -> Iterator[subprocess.Popen[bytes]]:
     """Launch a real identity provider process for the duration of the session.
 
     Skips the whole e2e session if port 8000 is already occupied by
@@ -98,7 +99,7 @@ def _assert_looks_like_jwt(token: str) -> None:
     assert len(token.split(".")) == 3
 
 
-def test_confidential_client_flow_end_to_end(identity_provider):
+def test_confidential_client_flow_end_to_end(identity_provider: subprocess.Popen[bytes]) -> None:
     access_token = asyncio.run(main.acquire_token(use_pkce=False))
     _assert_looks_like_jwt(access_token)
 
@@ -107,6 +108,6 @@ def test_confidential_client_flow_end_to_end(identity_provider):
     asyncio.run(main.connect_to_mcp_server_stdio(access_token))
 
 
-def test_pkce_flow_end_to_end(identity_provider):
+def test_pkce_flow_end_to_end(identity_provider: subprocess.Popen[bytes]) -> None:
     access_token = asyncio.run(main.acquire_token(use_pkce=True))
     _assert_looks_like_jwt(access_token)

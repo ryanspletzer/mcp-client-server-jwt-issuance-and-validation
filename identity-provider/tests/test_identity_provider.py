@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 import jwt
 import pytest
 from fastapi.testclient import TestClient
@@ -29,7 +30,7 @@ REDIRECT_URI = "http://localhost:9999/callback"
 
 
 @pytest.fixture()
-def client():
+def client() -> TestClient:
     return TestClient(main.app)
 
 
@@ -42,7 +43,7 @@ def _make_pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-def _authorize(client: TestClient, client_id: str, **extra_params) -> str:
+def _authorize(client: TestClient, client_id: str, **extra_params: str) -> str:
     """Hit /oauth2/v2.0/authorize and return the full redirect Location header."""
     params = {
         "client_id": client_id,
@@ -55,14 +56,16 @@ def _authorize(client: TestClient, client_id: str, **extra_params) -> str:
     return resp.headers["location"]
 
 
-def _get_auth_code(client: TestClient, client_id: str, **extra_params) -> str:
+def _get_auth_code(client: TestClient, client_id: str, **extra_params: str) -> str:
     """Run the authorize step and pull the issued authorization code out of it."""
     location = _authorize(client, client_id, **extra_params)
     qs = parse_qs(urlparse(location).query)
     return qs["code"][0]
 
 
-def _exchange_code(client: TestClient, code: str, client_id: str, **extra_fields):
+def _exchange_code(
+    client: TestClient, code: str, client_id: str, **extra_fields: str
+) -> httpx.Response:
     data = {
         "grant_type": "authorization_code",
         "code": code,
@@ -73,7 +76,7 @@ def _exchange_code(client: TestClient, code: str, client_id: str, **extra_fields
     return client.post("/oauth2/v2.0/token", data=data)
 
 
-def test_discovery_document(client: TestClient):
+def test_discovery_document(client: TestClient) -> None:
     resp = client.get("/.well-known/openid-configuration")
     assert resp.status_code == 200
     data = resp.json()
@@ -88,7 +91,7 @@ def test_discovery_document(client: TestClient):
     assert "RS256" in data["id_token_signing_alg_values_supported"]
 
 
-def test_jwks_returns_single_rs256_key(client: TestClient):
+def test_jwks_returns_single_rs256_key(client: TestClient) -> None:
     resp = client.get("/discovery/v2.0/keys")
     assert resp.status_code == 200
     keys = resp.json()["keys"]
@@ -101,7 +104,7 @@ def test_jwks_returns_single_rs256_key(client: TestClient):
     assert key["use"] == "sig"
 
 
-def test_confidential_client_full_code_flow(client: TestClient):
+def test_confidential_client_full_code_flow(client: TestClient) -> None:
     location = _authorize(client, main.CLIENT_ID_CONFIDENTIAL, state="round-trip-state")
     qs = parse_qs(urlparse(location).query)
     assert qs["state"] == ["round-trip-state"]
@@ -130,13 +133,13 @@ def test_confidential_client_full_code_flow(client: TestClient):
     assert decoded["aud"] == main.CLIENT_ID_CONFIDENTIAL
 
 
-def test_confidential_client_wrong_secret_returns_401(client: TestClient):
+def test_confidential_client_wrong_secret_returns_401(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL)
     resp = _exchange_code(client, code, main.CLIENT_ID_CONFIDENTIAL, client_secret="wrong-secret")
     assert resp.status_code == 401
 
 
-def test_public_client_pkce_happy_path(client: TestClient):
+def test_public_client_pkce_happy_path(client: TestClient) -> None:
     verifier, challenge = _make_pkce_pair()
     code = _get_auth_code(
         client, main.CLIENT_ID_PUBLIC, code_challenge=challenge, code_challenge_method="S256"
@@ -146,7 +149,7 @@ def test_public_client_pkce_happy_path(client: TestClient):
     assert resp.json()["access_token"]
 
 
-def test_public_client_wrong_verifier_returns_400(client: TestClient):
+def test_public_client_wrong_verifier_returns_400(client: TestClient) -> None:
     _verifier, challenge = _make_pkce_pair()
     code = _get_auth_code(
         client, main.CLIENT_ID_PUBLIC, code_challenge=challenge, code_challenge_method="S256"
@@ -157,13 +160,13 @@ def test_public_client_wrong_verifier_returns_400(client: TestClient):
     assert resp.status_code == 400
 
 
-def test_public_client_without_pkce_challenge_returns_400(client: TestClient):
+def test_public_client_without_pkce_challenge_returns_400(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_PUBLIC)
     resp = _exchange_code(client, code, main.CLIENT_ID_PUBLIC)
     assert resp.status_code == 400
 
 
-def test_auth_code_is_single_use(client: TestClient):
+def test_auth_code_is_single_use(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL)
 
     first = _exchange_code(
@@ -177,7 +180,9 @@ def test_auth_code_is_single_use(client: TestClient):
     assert second.status_code == 400
 
 
-def test_confidential_client_with_pkce_challenge_requires_valid_verifier(client: TestClient):
+def test_confidential_client_with_pkce_challenge_requires_valid_verifier(
+    client: TestClient,
+) -> None:
     verifier, challenge = _make_pkce_pair()
 
     # Correct client_secret alone must not be enough once a challenge was bound to the code.
@@ -207,7 +212,7 @@ def test_confidential_client_with_pkce_challenge_requires_valid_verifier(client:
     assert good_resp.status_code == 200
 
 
-def test_authorize_invalid_client_id_returns_400(client: TestClient):
+def test_authorize_invalid_client_id_returns_400(client: TestClient) -> None:
     resp = client.get(
         "/oauth2/v2.0/authorize",
         params={
@@ -220,7 +225,7 @@ def test_authorize_invalid_client_id_returns_400(client: TestClient):
     assert resp.status_code == 400
 
 
-def test_authorize_unsupported_response_type_returns_400(client: TestClient):
+def test_authorize_unsupported_response_type_returns_400(client: TestClient) -> None:
     resp = client.get(
         "/oauth2/v2.0/authorize",
         params={
@@ -233,7 +238,7 @@ def test_authorize_unsupported_response_type_returns_400(client: TestClient):
     assert resp.status_code == 400
 
 
-def test_authorize_unregistered_redirect_uri_returns_400(client: TestClient):
+def test_authorize_unregistered_redirect_uri_returns_400(client: TestClient) -> None:
     resp = client.get(
         "/oauth2/v2.0/authorize",
         params={
@@ -246,7 +251,7 @@ def test_authorize_unregistered_redirect_uri_returns_400(client: TestClient):
     assert resp.status_code == 400
 
 
-def test_authorize_plain_code_challenge_method_returns_400(client: TestClient):
+def test_authorize_plain_code_challenge_method_returns_400(client: TestClient) -> None:
     _verifier, challenge = _make_pkce_pair()
     resp = client.get(
         "/oauth2/v2.0/authorize",
@@ -262,7 +267,7 @@ def test_authorize_plain_code_challenge_method_returns_400(client: TestClient):
     assert resp.status_code == 400
 
 
-def test_refresh_token_happy_path(client: TestClient):
+def test_refresh_token_happy_path(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL)
     token_body = _exchange_code(
         client, code, main.CLIENT_ID_CONFIDENTIAL, client_secret=main.CLIENT_SECRET
@@ -281,7 +286,7 @@ def test_refresh_token_happy_path(client: TestClient):
     assert resp.json()["access_token"]
 
 
-def test_refresh_token_wrong_client_is_rejected(client: TestClient):
+def test_refresh_token_wrong_client_is_rejected(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL)
     token_body = _exchange_code(
         client, code, main.CLIENT_ID_CONFIDENTIAL, client_secret=main.CLIENT_SECRET
@@ -312,7 +317,7 @@ def test_refresh_token_wrong_client_is_rejected(client: TestClient):
     assert wrong_secret_resp.status_code == 401
 
 
-def test_state_roundtrip_with_url_special_characters(client: TestClient):
+def test_state_roundtrip_with_url_special_characters(client: TestClient) -> None:
     special_state = "abc &=+/xyz"
     location = _authorize(client, main.CLIENT_ID_CONFIDENTIAL, state=special_state)
     qs = parse_qs(urlparse(location).query)
@@ -326,7 +331,7 @@ def test_state_roundtrip_with_url_special_characters(client: TestClient):
 # ---------------------------------------------------------------------------
 
 
-def test_oauth_authorization_server_metadata_matches_oidc_discovery(client: TestClient):
+def test_oauth_authorization_server_metadata_matches_oidc_discovery(client: TestClient) -> None:
     oidc = client.get("/.well-known/openid-configuration")
     rfc8414 = client.get("/.well-known/oauth-authorization-server")
 
@@ -339,7 +344,7 @@ def test_oauth_authorization_server_metadata_matches_oidc_discovery(client: Test
 # ---------------------------------------------------------------------------
 
 
-def test_authorize_rejects_unregistered_resource(client: TestClient):
+def test_authorize_rejects_unregistered_resource(client: TestClient) -> None:
     resp = client.get(
         "/oauth2/v2.0/authorize",
         params={
@@ -354,7 +359,7 @@ def test_authorize_rejects_unregistered_resource(client: TestClient):
     assert resp.json()["detail"]["error"] == "invalid_target"
 
 
-def test_token_rejects_unregistered_resource(client: TestClient):
+def test_token_rejects_unregistered_resource(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL)
     resp = _exchange_code(
         client,
@@ -367,7 +372,7 @@ def test_token_rejects_unregistered_resource(client: TestClient):
     assert resp.json()["detail"]["error"] == "invalid_target"
 
 
-def test_resource_accepted_and_binds_audience(client: TestClient):
+def test_resource_accepted_and_binds_audience(client: TestClient) -> None:
     """A registered `resource` sent to both /authorize and /token is
     accepted, and the resulting access token's `aud` is the resource, not
     the client_id — the MCP spec's audience-binding requirement."""
@@ -397,7 +402,7 @@ def test_resource_accepted_and_binds_audience(client: TestClient):
     assert decoded["azp"] == main.CLIENT_ID_CONFIDENTIAL
 
 
-def test_resource_omitted_falls_back_to_client_id_audience(client: TestClient):
+def test_resource_omitted_falls_back_to_client_id_audience(client: TestClient) -> None:
     """Plain OIDC clients that never send `resource` keep the pre-RFC-8707
     behavior: `aud` defaults to client_id (already covered by
     test_confidential_client_full_code_flow, asserted explicitly here too
@@ -419,7 +424,9 @@ def test_resource_omitted_falls_back_to_client_id_audience(client: TestClient):
     assert decoded["aud"] == main.CLIENT_ID_CONFIDENTIAL
 
 
-def test_token_resource_must_match_authorize_resource(client: TestClient, monkeypatch):
+def test_token_resource_must_match_authorize_resource(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A resource bound at /authorize can't be swapped for a different
     *registered* resource at /token - registering a second resource just
     for this test, since the demo only registers one by default."""
@@ -445,7 +452,7 @@ def test_token_resource_must_match_authorize_resource(client: TestClient, monkey
 # ---------------------------------------------------------------------------
 
 
-def test_refresh_token_rotation_issues_new_token_and_invalidates_old(client: TestClient):
+def test_refresh_token_rotation_issues_new_token_and_invalidates_old(client: TestClient) -> None:
     code = _get_auth_code(client, main.CLIENT_ID_CONFIDENTIAL)
     first_token_body = _exchange_code(
         client, code, main.CLIENT_ID_CONFIDENTIAL, client_secret=main.CLIENT_SECRET
@@ -493,7 +500,7 @@ def test_refresh_token_rotation_issues_new_token_and_invalidates_old(client: Tes
     assert second_refresh_resp.status_code == 200
 
 
-def test_refresh_token_rotation_preserves_resource_binding(client: TestClient):
+def test_refresh_token_rotation_preserves_resource_binding(client: TestClient) -> None:
     code = _get_auth_code(
         client, main.CLIENT_ID_CONFIDENTIAL, resource=main.MCP_RESOURCE
     )
