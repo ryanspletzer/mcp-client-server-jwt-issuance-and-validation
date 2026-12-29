@@ -374,7 +374,7 @@ async def test_http_claims_reads_from_access_token_dependency(
     class _FakeAccessToken:
         claims = fake_claims
 
-    monkeypatch.setattr(main, "get_access_token", lambda: _FakeAccessToken())
+    monkeypatch.setattr(main, "get_access_token", _FakeAccessToken)
 
     claims = await main.get_current_claims()
     assert claims == fake_claims

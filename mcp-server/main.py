@@ -56,7 +56,7 @@ async def get_jwks(force_refresh: bool = False) -> dict[str, Any]:
     """Fetch JWKS from the identity provider, using a cached copy unless
     force_refresh is set (e.g. when a token's kid isn't found, which can
     happen after the identity provider rotates its signing keys)."""
-    global jwks_cache
+    global jwks_cache  # noqa: PLW0603 - module-level JWKS cache
 
     if jwks_cache is None or force_refresh:
         async with httpx.AsyncClient() as client:
@@ -170,7 +170,7 @@ async def _get_stdio_claims() -> dict[str, Any]:
     tool that actually needs identity, rather than at process startup, so
     e.g. hello_world still works even if the variable is missing.
     """
-    global _stdio_claims_cache
+    global _stdio_claims_cache  # noqa: PLW0603 - module-level claims cache
     if _stdio_claims_cache is None:
         token = os.environ.get("MCP_ACCESS_TOKEN")
         if not token:
@@ -308,7 +308,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Run the MCP server"""
-    global _TRANSPORT_MODE
+    global _TRANSPORT_MODE  # noqa: PLW0603 - set once at startup
 
     args = build_arg_parser().parse_args()
     _TRANSPORT_MODE = args.transport

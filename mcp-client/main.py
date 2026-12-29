@@ -12,6 +12,7 @@ import re
 import secrets
 import sys
 import urllib.parse
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -303,9 +304,9 @@ async def connect_to_mcp_server_stdio(access_token: str) -> None:
     print("\n=== Connecting to MCP Server (stdio) ===")
 
     # Set up server parameters for stdio communication
-    mcp_server_path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "mcp-server", "main.py")
-    )
+    # normpath collapses ".." without resolving symlinks.
+    script_path = Path(os.path.normpath(Path(__file__).absolute()))
+    mcp_server_path = script_path.parent.parent / "mcp-server" / "main.py"
 
     # Per the MCP spec, stdio servers have no HTTP data channel to carry a
     # Bearer token on, so credentials travel via the environment instead of
@@ -317,7 +318,7 @@ async def connect_to_mcp_server_stdio(access_token: str) -> None:
     # server process.
     server_params = StdioServerParameters(
         command="uv",
-        args=["run", "--directory", os.path.dirname(mcp_server_path), "python", "main.py"],
+        args=["run", "--directory", str(mcp_server_path.parent), "python", "main.py"],
         env={"MCP_ACCESS_TOKEN": access_token},
     )
 
