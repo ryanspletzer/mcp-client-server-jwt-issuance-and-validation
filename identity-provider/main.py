@@ -201,13 +201,13 @@ def _metadata_document() -> dict[str, Any]:
 
 
 @app.get("/.well-known/openid-configuration")
-async def openid_configuration():
+async def openid_configuration() -> dict[str, Any]:
     """OIDC Discovery endpoint"""
     return _metadata_document()
 
 
 @app.get("/.well-known/oauth-authorization-server")
-async def oauth_authorization_server():
+async def oauth_authorization_server() -> dict[str, Any]:
     """RFC 8414 OAuth 2.0 Authorization Server Metadata endpoint.
 
     MCP clients that aren't doing OIDC (just plain OAuth 2.1) discover the
@@ -219,7 +219,7 @@ async def oauth_authorization_server():
 
 
 @app.get("/discovery/v2.0/keys")
-async def jwks():
+async def jwks() -> dict[str, list[dict[str, Any]]]:
     """JSON Web Key Set endpoint"""
     return {"keys": [jwk_dict]}
 
@@ -234,7 +234,7 @@ async def authorize(
     code_challenge: str | None = Query(None),
     code_challenge_method: str | None = Query("S256"),
     resource: str | None = Query(None),
-):
+) -> RedirectResponse:
     """Authorization endpoint - presents login form and issues authorization code"""
 
     # Validate client_id
@@ -296,7 +296,7 @@ async def token(
     code_verifier: str | None = Form(None),
     refresh_token_param: str | None = Form(None, alias="refresh_token"),
     resource: str | None = Form(None),
-):
+) -> TokenResponse:
     """Token endpoint - exchanges authorization code for access token"""
 
     # RFC 8707: validate the resource on every grant type that accepts one,
@@ -468,7 +468,7 @@ async def token(
 
 
 @app.get("/")
-async def root():
+async def root() -> dict[str, Any]:
     """Root endpoint with service information"""
     return {
         "service": "OAuth2/OIDC Identity Provider",
@@ -487,7 +487,7 @@ async def root():
     }
 
 
-def main():
+def main() -> None:
     uvicorn.run(app, host="0.0.0.0", port=8000)  # noqa: S104 — intentional demo bind-all, see README
 
 

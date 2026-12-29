@@ -298,7 +298,7 @@ async def _run_tool_demo(session: ClientSession) -> None:
     print(f"Result: {resource_result.contents}")
 
 
-async def connect_to_mcp_server_stdio(access_token: str):
+async def connect_to_mcp_server_stdio(access_token: str) -> None:
     """Connect to the MCP server over stdio and call its tools."""
     print("\n=== Connecting to MCP Server (stdio) ===")
 
@@ -336,7 +336,7 @@ async def connect_to_mcp_server_stdio(access_token: str):
         await _run_tool_demo(session)
 
 
-async def connect_to_mcp_server_http(access_token: str):
+async def connect_to_mcp_server_http(access_token: str) -> None:
     """Connect to the MCP server over streamable HTTP and call its tools.
 
     This is step 4 of the discovery dance: with a resource-bound access
@@ -388,7 +388,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-async def main():
+async def main() -> None:
     """Main entry point"""
     print("=" * 70)
     print("MCP Client - OAuth2 Authorization Code Flow Demo")

@@ -7,6 +7,8 @@ or network access is required.
 """
 
 import time
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import jwt
 import main
@@ -16,7 +18,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jwt.algorithms import RSAAlgorithm
 
 
-def _generate_rsa_keypair():
+def _generate_rsa_keypair() -> tuple[str, str]:
     """Generate an RSA keypair and return (private_pem, public_pem)."""
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     public_key = private_key.public_key()
@@ -79,7 +81,7 @@ def _mint_token(
 
 
 @pytest.fixture
-def keypair():
+def keypair() -> dict[str, Any]:
     """A single RSA keypair with kid 'kid-1'."""
     private_pem, public_pem = _generate_rsa_keypair()
     return {
@@ -91,7 +93,7 @@ def keypair():
 
 
 @pytest.fixture(autouse=True)
-def reset_jwks_cache():
+def reset_jwks_cache() -> Iterator[None]:
     """Ensure each test starts with a clean JWKS cache."""
     original = main.jwks_cache
     main.jwks_cache = None
@@ -100,7 +102,7 @@ def reset_jwks_cache():
 
 
 @pytest.fixture(autouse=True)
-def reset_stdio_claims_cache():
+def reset_stdio_claims_cache() -> Iterator[None]:
     """Ensure each test starts with a clean stdio-mode claims cache.
 
     get_current_claims() caches the validated claims for the process's
@@ -115,7 +117,7 @@ def reset_stdio_claims_cache():
 
 
 @pytest.fixture(autouse=True)
-def reset_transport_mode():
+def reset_transport_mode() -> Iterator[None]:
     """Ensure each test starts in the default stdio transport mode."""
     original = main._TRANSPORT_MODE
     main._TRANSPORT_MODE = "stdio"
@@ -128,7 +130,9 @@ def reset_transport_mode():
 # ---------------------------------------------------------------------------
 
 
-async def test_valid_token_returns_claims(keypair, monkeypatch):
+async def test_valid_token_returns_claims(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"])
 
@@ -138,10 +142,12 @@ async def test_valid_token_returns_claims(keypair, monkeypatch):
     assert claims["aud"] == main.MCP_RESOURCE
 
 
-async def test_wrong_kid_raises_no_matching_key(keypair, monkeypatch):
+async def test_wrong_kid_raises_no_matching_key(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
 
-    async def fake_get_jwks(force_refresh: bool = False):
+    async def fake_get_jwks(force_refresh: bool = False) -> dict[str, Any]:
         # Simulate a refresh that returns the same JWKS (kid still absent).
         return keypair["jwks"]
 
@@ -153,7 +159,9 @@ async def test_wrong_kid_raises_no_matching_key(keypair, monkeypatch):
         await main.validate_token(token)
 
 
-async def test_kid_rotation_forces_refresh_and_succeeds(keypair, monkeypatch):
+async def test_kid_rotation_forces_refresh_and_succeeds(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Cache holds an OLD jwks (without the new kid). A forced refresh
     should pick up the new key and validation should succeed."""
     old_jwks = {"keys": []}
@@ -161,7 +169,7 @@ async def test_kid_rotation_forces_refresh_and_succeeds(keypair, monkeypatch):
 
     calls = {"count": 0}
 
-    async def fake_get_jwks(force_refresh: bool = False):
+    async def fake_get_jwks(force_refresh: bool = False) -> dict[str, Any]:
         calls["count"] += 1
         if force_refresh:
             return keypair["jwks"]
@@ -177,7 +185,9 @@ async def test_kid_rotation_forces_refresh_and_succeeds(keypair, monkeypatch):
     assert calls["count"] == 2  # initial lookup + forced refresh retry
 
 
-async def test_expired_token_raises(keypair, monkeypatch):
+async def test_expired_token_raises(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"], expires_in=-3600)
 
@@ -185,7 +195,9 @@ async def test_expired_token_raises(keypair, monkeypatch):
         await main.validate_token(token)
 
 
-async def test_wrong_issuer_raises(keypair, monkeypatch):
+async def test_wrong_issuer_raises(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(
         keypair["private_pem"], keypair["kid"], issuer="http://evil.example.com"
@@ -195,7 +207,9 @@ async def test_wrong_issuer_raises(keypair, monkeypatch):
         await main.validate_token(token)
 
 
-async def test_invalid_audience_raises(keypair, monkeypatch):
+async def test_invalid_audience_raises(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"], aud="some-other-resource")
 
@@ -203,7 +217,9 @@ async def test_invalid_audience_raises(keypair, monkeypatch):
         await main.validate_token(token)
 
 
-async def test_client_audience_token_is_rejected(keypair, monkeypatch):
+async def test_client_audience_token_is_rejected(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A token whose `aud` is an OAuth client_id (the pre-MCP-spec shape,
     and the forbidden "token passthrough" pattern the audience-binding
     requirement exists to prevent) must be rejected, not just tokens with
@@ -215,7 +231,9 @@ async def test_client_audience_token_is_rejected(keypair, monkeypatch):
         await main.validate_token(token)
 
 
-async def test_bad_signature_raises(keypair, monkeypatch):
+async def test_bad_signature_raises(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A token whose header claims the right kid, but was actually signed
     by a different key, must fail signature verification."""
     other_private_pem, _ = _generate_rsa_keypair()
@@ -233,7 +251,7 @@ async def test_bad_signature_raises(keypair, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def _tool_fn(tool):
+def _tool_fn[**P, R](tool: Callable[P, R]) -> Callable[P, R]:
     """Return the underlying coroutine function for a FastMCP tool.
 
     FastMCP 2.x wraps tools in FunctionTool objects exposing `.fn`;
@@ -242,14 +260,16 @@ def _tool_fn(tool):
     return getattr(tool, "fn", tool)
 
 
-async def test_stdio_claims_missing_env_var_raises(monkeypatch):
+async def test_stdio_claims_missing_env_var_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MCP_ACCESS_TOKEN", raising=False)
 
     with pytest.raises(ValueError, match="MCP_ACCESS_TOKEN"):
         await main.get_current_claims()
 
 
-async def test_stdio_claims_reads_and_caches_env_var(keypair, monkeypatch):
+async def test_stdio_claims_reads_and_caches_env_var(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"])
     monkeypatch.setenv("MCP_ACCESS_TOKEN", token)
@@ -263,7 +283,7 @@ async def test_stdio_claims_reads_and_caches_env_var(keypair, monkeypatch):
     assert cached_claims["sub"] == "user-123"
 
 
-async def test_stdio_claims_invalid_token_raises(monkeypatch):
+async def test_stdio_claims_invalid_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MCP_ACCESS_TOKEN", "not-a-real-jwt")
 
     with pytest.raises(ValueError, match="Token validation failed"):
@@ -275,7 +295,9 @@ async def test_stdio_claims_invalid_token_raises(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-async def test_get_user_info_returns_claims_on_valid_token(keypair, monkeypatch):
+async def test_get_user_info_returns_claims_on_valid_token(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"])
     monkeypatch.setenv("MCP_ACCESS_TOKEN", token)
@@ -286,7 +308,9 @@ async def test_get_user_info_returns_claims_on_valid_token(keypair, monkeypatch)
     assert result["name"] == "Test User"
 
 
-async def test_get_user_info_returns_error_on_invalid_token(monkeypatch):
+async def test_get_user_info_returns_error_on_invalid_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.delenv("MCP_ACCESS_TOKEN", raising=False)
 
     result = await _tool_fn(main.get_user_info)()
@@ -295,7 +319,9 @@ async def test_get_user_info_returns_error_on_invalid_token(monkeypatch):
     assert "MCP_ACCESS_TOKEN" in result["error"]
 
 
-async def test_echo_returns_authenticated_message_on_valid_token(keypair, monkeypatch):
+async def test_echo_returns_authenticated_message_on_valid_token(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"])
     monkeypatch.setenv("MCP_ACCESS_TOKEN", token)
@@ -305,7 +331,9 @@ async def test_echo_returns_authenticated_message_on_valid_token(keypair, monkey
     assert result == "[Authenticated as Test User] Echo: hi there"
 
 
-async def test_echo_returns_auth_failure_message_on_invalid_token(keypair, monkeypatch):
+async def test_echo_returns_auth_failure_message_on_invalid_token(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"], expires_in=-3600)
     monkeypatch.setenv("MCP_ACCESS_TOKEN", token)
@@ -315,7 +343,9 @@ async def test_echo_returns_auth_failure_message_on_invalid_token(keypair, monke
     assert result.startswith("Authentication failed: ")
 
 
-async def test_user_profile_resource_returns_claims(keypair, monkeypatch):
+async def test_user_profile_resource_returns_claims(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"])
     monkeypatch.setenv("MCP_ACCESS_TOKEN", token)
@@ -335,7 +365,9 @@ async def test_user_profile_resource_returns_claims(keypair, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-async def test_http_claims_reads_from_access_token_dependency(monkeypatch):
+async def test_http_claims_reads_from_access_token_dependency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     main._TRANSPORT_MODE = "http"
     fake_claims = {"sub": "http-user", "name": "HTTP User"}
 
@@ -348,7 +380,7 @@ async def test_http_claims_reads_from_access_token_dependency(monkeypatch):
     assert claims == fake_claims
 
 
-async def test_http_claims_missing_access_token_raises(monkeypatch):
+async def test_http_claims_missing_access_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     main._TRANSPORT_MODE = "http"
     monkeypatch.setattr(main, "get_access_token", lambda: None)
 
@@ -361,7 +393,9 @@ async def test_http_claims_missing_access_token_raises(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-async def test_pyjwt_token_verifier_valid_token_returns_access_token(keypair, monkeypatch):
+async def test_pyjwt_token_verifier_valid_token_returns_access_token(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"])
 
@@ -376,7 +410,9 @@ async def test_pyjwt_token_verifier_valid_token_returns_access_token(keypair, mo
     assert "openid" in access_token.scopes
 
 
-async def test_pyjwt_token_verifier_invalid_token_returns_none(keypair, monkeypatch):
+async def test_pyjwt_token_verifier_invalid_token_returns_none(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"], expires_in=-3600)
 
@@ -386,7 +422,9 @@ async def test_pyjwt_token_verifier_invalid_token_returns_none(keypair, monkeypa
     assert access_token is None
 
 
-async def test_pyjwt_token_verifier_wrong_audience_returns_none(keypair, monkeypatch):
+async def test_pyjwt_token_verifier_wrong_audience_returns_none(
+    keypair: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(main, "jwks_cache", keypair["jwks"])
     token = _mint_token(keypair["private_pem"], keypair["kid"], aud="confidential-client-id")
 

@@ -306,7 +306,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main():
+def main() -> None:
     """Run the MCP server"""
     global _TRANSPORT_MODE
 
