@@ -16,7 +16,15 @@ from pydantic import AnyHttpUrl
 
 # Configuration
 ISSUER = "http://localhost:8000"
-JWKS_URI = f"{ISSUER}/discovery/v2.0/keys"
+
+# Whoever answers this URL decides which keys this server trusts, and so can
+# forge tokens for any user. A real deployment must fetch it over HTTPS.
+# Plain HTTP is acceptable here only because it stays on loopback, and only
+# with the literal address the identity provider listens on: "localhost" can
+# also resolve to ::1, where another local process could answer instead.
+# ISSUER stays a name: this server never connects to it, only compares it with
+# the token's `iss` and advertises it in its metadata.
+JWKS_URI = "http://127.0.0.1:8000/discovery/v2.0/keys"
 
 # Canonical resource identifier of this MCP server, per RFC 8707 (Resource
 # Indicators for OAuth 2.0) and the MCP authorization spec. This is the URL

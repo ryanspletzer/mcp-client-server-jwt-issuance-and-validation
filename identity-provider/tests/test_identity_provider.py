@@ -526,3 +526,13 @@ def test_refresh_token_rotation_preserves_resource_binding(client: TestClient) -
         issuer=main.ISSUER,
     )
     assert decoded["aud"] == main.MCP_RESOURCE
+
+
+def test_server_listens_on_loopback_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """/authorize approves every caller, so it must not be on the network."""
+    run_kwargs: dict[str, object] = {}
+    monkeypatch.setattr(main.uvicorn, "run", lambda _app, **kwargs: run_kwargs.update(kwargs))
+
+    main.main()
+
+    assert run_kwargs["host"] == "127.0.0.1"

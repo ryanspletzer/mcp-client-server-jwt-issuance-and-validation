@@ -241,7 +241,12 @@ async def authorize(
     code_challenge_method: str | None = Query("S256"),
     resource: str | None = Query(None),
 ) -> RedirectResponse:
-    """Authorization endpoint - presents login form and issues authorization code"""
+    """Authorization endpoint - issues an authorization code without any login.
+
+    There is no login or consent step: every caller is approved as the same
+    dummy user, so anyone who can reach this endpoint can get a token. That is
+    why main() listens on loopback only.
+    """
 
     # Validate client_id
     if client_id not in [CLIENT_ID_CONFIDENTIAL, CLIENT_ID_PUBLIC]:
@@ -265,7 +270,8 @@ async def authorize(
     validate_resource(resource)
 
     # For demo purposes, auto-approve with a dummy user
-    # In a real system, this would show a login page
+    # In a real system, this would show login and consent pages, and user_id
+    # would come from the authenticated session
     user_id = "demo-user"
 
     # Generate authorization code
@@ -494,7 +500,9 @@ async def root() -> dict[str, Any]:
 
 
 def main() -> None:
-    uvicorn.run(app, host="0.0.0.0", port=8000)  # noqa: S104 — intentional demo bind-all, see README
+    # Loopback only: /authorize approves everyone, so it must not be reachable
+    # from the network.
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":

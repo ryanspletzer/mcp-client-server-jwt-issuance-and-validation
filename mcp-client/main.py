@@ -11,6 +11,7 @@ import os
 import re
 import secrets
 import sys
+import traceback
 import urllib.parse
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,21 @@ SCOPE = "openid profile"
 # convention rather than a shared import. This is also the streamable-HTTP
 # URL the client connects to in --transport http mode.
 MCP_RESOURCE = "http://localhost:8001/mcp"
+
+
+def escape_control_chars(value: object, keep: str = "") -> str:
+    """Make a server-supplied value safe to print to a terminal.
+
+    Terminals act on escape sequences in the text they show, so a hostile
+    server could hide or fake this client's output. Non-printable characters
+    are shown as visible escapes (ESC becomes \\x1b), except those in `keep`.
+    """
+    return "".join(
+        char
+        if char.isprintable() or char in keep
+        else char.encode("unicode_escape").decode("ascii")
+        for char in str(value)
+    )
 
 
 def generate_pkce_pair() -> tuple[str, str]:
@@ -152,7 +168,7 @@ async def acquire_token(use_pkce: bool, discovery_url: str = DISCOVERY_URL) -> s
 
     auth_url = f"{auth_endpoint}?{urllib.parse.urlencode(params)}"
 
-    print(f"\nAuthorization URL: {auth_url}")
+    print(f"\nAuthorization URL: {escape_control_chars(auth_url)}")
     print("\nSimulating authorization flow...")
 
     # Simulate the authorization flow (in real scenario, user would be redirected)
@@ -167,7 +183,7 @@ async def acquire_token(use_pkce: bool, discovery_url: str = DISCOVERY_URL) -> s
 
         redirect_location = auth_response.headers.get("location")
         code = extract_code_from_redirect(redirect_location, state)
-        print(f"✓ Received authorization code: {code[:20]}...")
+        print(f"✓ Received authorization code: {escape_control_chars(code[:20])}...")
 
         # Exchange code for token
         verifier_note = " (with PKCE verifier)" if use_pkce else ""
@@ -193,7 +209,7 @@ async def acquire_token(use_pkce: bool, discovery_url: str = DISCOVERY_URL) -> s
         token_payload: dict[str, Any] = token_response.json()
 
         access_token = token_payload["access_token"]
-        print(f"✓ Received access token: {access_token[:50]}...")
+        print(f"✓ Received access token: {escape_control_chars(access_token[:50])}...")
         return access_token
 
 
@@ -223,7 +239,10 @@ async def discover_protected_resource_metadata(mcp_url: str) -> dict[str, Any]:
         match = re.search(r'resource_metadata="([^"]+)"', www_authenticate)
         if match:
             metadata_url = match.group(1)
-            print(f"✓ Parsed resource_metadata from WWW-Authenticate header: {metadata_url}")
+            print(
+                "✓ Parsed resource_metadata from WWW-Authenticate header: "
+                f"{escape_control_chars(metadata_url)}"
+            )
         else:
             parsed = urllib.parse.urlparse(mcp_url)
             resource_path = parsed.path if parsed.path != "/" else ""
@@ -236,11 +255,14 @@ async def discover_protected_resource_metadata(mcp_url: str) -> dict[str, Any]:
                 f"falling back to the well-known path: {metadata_url}"
             )
 
-        print(f"\n--- Step 2: GET {metadata_url} (RFC 9728 protected resource metadata) ---")
+        print(
+            f"\n--- Step 2: GET {escape_control_chars(metadata_url)} "
+            "(RFC 9728 protected resource metadata) ---"
+        )
         metadata_response = await client.get(metadata_url)
         metadata_response.raise_for_status()
         metadata: dict[str, Any] = metadata_response.json()
-        print(f"✓ Protected resource: {metadata.get('resource')}")
+        print(f"✓ Protected resource: {escape_control_chars(metadata.get('resource'))}")
         print(f"✓ Authorization servers: {metadata.get('authorization_servers')}")
         return metadata
 
@@ -260,7 +282,10 @@ async def acquire_token_http(use_pkce: bool) -> str:
         raise RuntimeError("Protected resource metadata did not list any authorization_servers")
     issuer = str(authorization_servers[0]).rstrip("/")
 
-    print(f"\n--- Step 3: OIDC discovery against authorization server {issuer} ---")
+    print(
+        "\n--- Step 3: OIDC discovery against authorization server "
+        f"{escape_control_chars(issuer)} ---"
+    )
     discovery_url = f"{issuer}/.well-known/openid-configuration"
     return await acquire_token(use_pkce, discovery_url=discovery_url)
 
@@ -424,10 +449,8 @@ async def main() -> None:
         print("=" * 70)
 
     except Exception as e:
-        print(f"\n✗ Error: {e!s}", file=sys.stderr)
-        import traceback
-
-        traceback.print_exc()
+        print(f"\n✗ Error: {escape_control_chars(e, keep='\n')}", file=sys.stderr)
+        print(escape_control_chars(traceback.format_exc(), keep="\n"), file=sys.stderr)
         sys.exit(1)
 
 

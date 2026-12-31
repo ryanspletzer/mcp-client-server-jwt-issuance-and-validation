@@ -426,7 +426,9 @@ This implementation demonstrates:
 **Note**: This is for educational purposes.
 Production systems require:
 
-- HTTPS/TLS encryption
+- A real login and consent step (the demo approves every caller as `demo-user`)
+- HTTPS/TLS encryption, above all for the JWKS fetch:
+  whoever answers it decides which signing keys the MCP server trusts
 - Secure credential storage
 - Database persistence
 - Proper error handling
