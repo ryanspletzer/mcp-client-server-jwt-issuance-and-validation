@@ -54,7 +54,7 @@ Keep this running.
 You should see:
 
 ```text
-INFO:     Uvicorn running on http://0.0.0.0:8000
+INFO:     Uvicorn running on http://127.0.0.1:8000
 ```
 
 ### Terminal 2: Run the MCP Client

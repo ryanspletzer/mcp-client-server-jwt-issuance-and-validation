@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
+import httpx
 import jwt
 import main
 import pytest
@@ -430,3 +431,9 @@ async def test_pyjwt_token_verifier_wrong_audience_returns_none(
     access_token = await verifier.verify_token(token)
 
     assert access_token is None
+
+
+def test_jwks_uri_uses_literal_loopback_address() -> None:
+    """The name "localhost" can resolve to ::1, where the identity provider doesn't
+    listen and another local process could serve its own signing keys."""
+    assert httpx.URL(main.JWKS_URI).host == "127.0.0.1"

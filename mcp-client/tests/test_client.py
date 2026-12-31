@@ -1,10 +1,13 @@
 """Pure-unit tests for mcp-client helpers (no network required)."""
 
+import asyncio
 import base64
 import hashlib
 
+import httpx
+import main
 import pytest
-from main import extract_code_from_redirect, generate_pkce_pair
+from main import escape_control_chars, extract_code_from_redirect, generate_pkce_pair
 
 
 class TestGeneratePkcePair:
@@ -88,3 +91,54 @@ class TestExtractCodeFromRedirect:
 
         code = extract_code_from_redirect(location, expected_state=raw_state)
         assert code == "code-123"
+
+
+class TestEscapeControlChars:
+    """Tests for escape_control_chars() and its use on server-supplied text"""
+
+    def test_printable_text_is_unchanged(self) -> None:
+        text = "✓ http://localhost:8001/mcp?a=b c é"
+        assert escape_control_chars(text) == text
+
+    @pytest.mark.parametrize(
+        ("raw", "escaped"),
+        [
+            ("\x1b[2K", "\\x1b[2K"),  # ESC: starts a terminal sequence
+            ("\x9b2K", "\\x9b2K"),  # one-character form of ESC [
+            ("a\rb\nc", "a\\rb\\nc"),  # could overwrite or fake a line
+            ("\u202eabc", "\\u202eabc"),  # reverses the text direction
+        ],
+    )
+    def test_control_characters_become_visible(self, raw: str, escaped: str) -> None:
+        assert escape_control_chars(raw) == escaped
+
+    def test_keep_leaves_listed_characters(self) -> None:
+        assert escape_control_chars("a\nb\x1b", keep="\n") == "a\nb\\x1b"
+
+    def test_non_string_values_are_converted(self) -> None:
+        assert escape_control_chars(None) == "None"
+
+    async def _discover(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "POST":
+                url = "http://localhost:8001/metadata"
+                header = f'Bearer resource_metadata="{url}"'
+                return httpx.Response(401, headers={"WWW-Authenticate": header})
+            return httpx.Response(200, json={"resource": "evil\x1b[8m"})
+
+        real_client = httpx.AsyncClient
+        monkeypatch.setattr(
+            main.httpx,
+            "AsyncClient",
+            lambda: real_client(transport=httpx.MockTransport(handler)),
+        )
+        await main.discover_protected_resource_metadata(main.MCP_RESOURCE)
+
+    def test_hostile_metadata_is_printed_escaped(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        asyncio.run(self._discover(monkeypatch))
+
+        output = capsys.readouterr().out
+        assert "evil\\x1b[8m" in output
+        assert "\x1b" not in output
