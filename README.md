@@ -547,14 +547,14 @@ The PKCE implementation uses:
 
 ### MCP Server
 
-- FastMCP (>=4.2.9, <5): MCP server framework; provides the `RemoteAuthProvider` / `TokenVerifier`
+- FastMCP (4.x): MCP server framework; provides the `RemoteAuthProvider` / `TokenVerifier`
   machinery used for HTTP-mode auth and RFC 9728 metadata
 - pyjwt[crypto] (>=2.14.0, for CVE fixes): JWT validation
 - httpx: HTTP client for JWKS fetching
 
 ### MCP Client
 
-- mcp (>=2.4.0, <3): MCP protocol client library
+- mcp (2.x): MCP protocol client library
 - httpx: HTTP client for OAuth2 flows and the HTTP-mode discovery dance
 - httpx2: HTTP client that the MCP library's streamable HTTP transport takes
 
