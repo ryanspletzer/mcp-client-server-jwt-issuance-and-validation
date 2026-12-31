@@ -494,6 +494,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "httpx" },
+    { name = "httpx2" },
     { name = "mcp" },
     { name = "pydantic" },
 ]
@@ -507,6 +508,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "mcp", specifier = ">=2.4.0,<3" },
     { name = "pydantic", specifier = ">=2.14.3" },
 ]

@@ -372,13 +372,13 @@ mcp-client-server-jwt-issuance-and-validation/
 ## Key Technologies
 
 - **FastAPI**: Modern Python web framework for the Identity Provider
-- **FastMCP** (>=3.4, <4): Framework for building MCP servers; supplies the `RemoteAuthProvider`
+- **FastMCP** (>=4.2.9, <5): Framework for building MCP servers; supplies the `RemoteAuthProvider`
   and `TokenVerifier` types used to wire the hand-rolled JWT validation into HTTP-mode auth and
   RFC 9728 metadata
-- **MCP SDK** (>=1.27, <2): Model Context Protocol client library; pinned below 2.0 because that
-  release targets the breaking 2026-07-28 spec revision
+- **MCP SDK** (>=2.4.0, <3): Model Context Protocol client library
 - **pyjwt[crypto]** (>=2.14.0, for CVE fixes): JWT creation and validation
 - **httpx**: Async HTTP client
+- **httpx2**: Async HTTP client that the MCP SDK's streamable HTTP transport takes
 - **uvicorn**: ASGI server
 - **uv**: Fast Python package manager
 
