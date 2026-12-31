@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import httpx2
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamable_http_client
@@ -373,12 +374,9 @@ async def connect_to_mcp_server_http(access_token: str) -> None:
     print(f"\n--- Step 4: connecting to {MCP_RESOURCE} with Authorization: Bearer ... ---")
 
     async with (
-        httpx.AsyncClient(headers={"Authorization": f"Bearer {access_token}"}) as http_client,
-        streamable_http_client(MCP_RESOURCE, http_client=http_client) as (
-            read,
-            write,
-            _get_session_id,
-        ),
+        # The MCP SDK's HTTP transport takes an httpx2 client, not an httpx one.
+        httpx2.AsyncClient(headers={"Authorization": f"Bearer {access_token}"}) as http_client,
+        streamable_http_client(MCP_RESOURCE, http_client=http_client) as (read, write),
         ClientSession(read, write) as session,
     ):
         print("✓ Connected to MCP server")
